@@ -12,47 +12,32 @@ const Order = require("./Order");
 const Payment = require("./Payment");
 const Review = require("./Review");
 
-Category.hasMany(Course, { foreignKey: "categoryId" });
-Course.belongsTo(Category, { foreignKey: "categoryId" });
+// Fungsi kecil untuk membuat relasi dua arah sekaligus.
+// parent = tabel induk (satu), child = tabel anak (banyak),
+// foreignKey = nama kolom penghubung di tabel anak.
+// constraints: false = Sequelize TIDAK membuat foreign key di MySQL,
+// karena foreign key akan kita buat sendiri dengan nama sesuai aturan.
+// Relasi di kode (include, join) tetap jalan seperti biasa.
+function link(parent, child, foreignKey) {
+  parent.hasMany(child, { foreignKey, constraints: false });
+  child.belongsTo(parent, { foreignKey, constraints: false });
+}
 
-Tutor.hasMany(Course, { foreignKey: "tutorId" });
-Course.belongsTo(Tutor, { foreignKey: "tutorId" });
-
-Course.hasMany(Module, { foreignKey: "courseId" });
-Module.belongsTo(Course, { foreignKey: "courseId" });
-
-Course.hasMany(Pretest, { foreignKey: "courseId" });
-Pretest.belongsTo(Course, { foreignKey: "courseId" });
-
-Module.hasMany(Material, { foreignKey: "moduleId" });
-Material.belongsTo(Module, { foreignKey: "moduleId" });
-
-Pretest.hasMany(Question, { foreignKey: "pretestId" });
-Question.belongsTo(Pretest, { foreignKey: "pretestId" });
-
-Material.hasMany(Question, { foreignKey: "materialId" });
-Question.belongsTo(Material, { foreignKey: "materialId" });
-
-Question.hasMany(AnswerOption, { foreignKey: "questionId" });
-AnswerOption.belongsTo(Question, { foreignKey: "questionId" });
-
-User.hasMany(Enrollment, { foreignKey: "userId" });
-Enrollment.belongsTo(User, { foreignKey: "userId" });
-Course.hasMany(Enrollment, { foreignKey: "courseId" });
-Enrollment.belongsTo(Course, { foreignKey: "courseId" });
-
-User.hasMany(Order, { foreignKey: "userId" });
-Order.belongsTo(User, { foreignKey: "userId" });
-Course.hasMany(Order, { foreignKey: "courseId" });
-Order.belongsTo(Course, { foreignKey: "courseId" });
-
-Order.hasMany(Payment, { foreignKey: "orderId" });
-Payment.belongsTo(Order, { foreignKey: "orderId" });
-
-User.hasMany(Review, { foreignKey: "userId" });
-Review.belongsTo(User, { foreignKey: "userId" });
-Course.hasMany(Review, { foreignKey: "courseId" });
-Review.belongsTo(Course, { foreignKey: "courseId" });
+link(Category, Course, "categoryId");
+link(Tutor, Course, "tutorId");
+link(Course, Module, "courseId");
+link(Course, Pretest, "courseId");
+link(Module, Material, "moduleId");
+link(Pretest, Question, "pretestId");
+link(Material, Question, "materialId");
+link(Question, AnswerOption, "questionId");
+link(User, Enrollment, "userId");
+link(Course, Enrollment, "courseId");
+link(User, Order, "userId");
+link(Course, Order, "courseId");
+link(Order, Payment, "orderId");
+link(User, Review, "userId");
+link(Course, Review, "courseId");
 
 module.exports = {
   Category,
@@ -69,4 +54,3 @@ module.exports = {
   Payment,
   Review,
 };
-
