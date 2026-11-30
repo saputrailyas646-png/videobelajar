@@ -1,8 +1,28 @@
-const Course = require("../models/Course");
+const { Op } = require("sequelize");
+const { Course, Category } = require("../models");
 
-// SELECT semua kursus
-async function getAllCourses() {
-  const courses = await Course.findAll();
+// SELECT semua kursus (bisa filter, sort, dan search)
+async function getAllCourses({ topic, sortBy, search } = {}) {
+  // search: cari kata di judul kursus (WHERE title LIKE %kata%)
+  const where = {};
+  if (search) {
+    where.title = { [Op.like]: `%${search}%` };
+  }
+
+  // sort: hanya kolom yang diizinkan (ORDER BY ... ASC)
+  const allowedSort = ["price", "rating", "title"];
+  const order = allowedSort.includes(sortBy) ? [[sortBy, "ASC"]] : [];
+
+  // filter topic: sambungkan ke kategori, lalu cocokkan namanya
+  const include = [
+    {
+      model: Category,
+      attributes: ["id", "name"],
+      where: topic ? { name: topic } : undefined,
+    },
+  ];
+
+  const courses = await Course.findAll({ where, include, order });
   return courses;
 }
 

@@ -1,0 +1,30 @@
+const nodemailer = require("nodemailer");
+
+// "transporter" = petugas pengantar email, login pakai akun Gmail dari .env
+const transporter = nodemailer.createTransport({
+  service: "gmail",
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS,
+  },
+});
+
+async function sendVerificationEmail(toEmail, token) {
+  // link yang akan diklik user, berisi token di ujungnya
+  const link = `http://localhost:3000/verify-email?token=${token}`;
+
+  await transporter.sendMail({
+    from: process.env.EMAIL_USER,
+    to: toEmail,
+    subject: "Verifikasi Email Edu Course",
+    html: `
+      <h3>Halo!</h3>
+      <p>Terima kasih sudah mendaftar di Edu Course.</p>
+      <p>Klik link di bawah ini untuk memverifikasi email kamu:</p>
+      <a href="${link}">${link}</a>
+    `,
+  });
+}
+
+module.exports = { sendVerificationEmail };
+

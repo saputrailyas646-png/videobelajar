@@ -6,6 +6,13 @@ const {
   updateCourse,
   deleteCourse,
 } = require("./services/courseService");
+const {
+  registerUser,
+  loginUser,
+  verifyEmail,
+} = require("./services/userService");
+const upload = require("./services/uploadService");
+const { verifyToken } = require("./middleware/authMiddleware");
 
 const app = express();
 const PORT = 3000;
@@ -13,9 +20,10 @@ const PORT = 3000;
 // supaya server bisa membaca data JSON yang dikirim
 app.use(express.json());
 
-// GET /course -> lihat semua kursus
-app.get("/course", async (req, res) => {
-  const courses = await getAllCourses();
+// GET /course -> lihat semua kursus (butuh token, bisa topic, sortBy, search)
+app.get("/course", verifyToken, async (req, res) => {
+  const { topic, sortBy, search } = req.query;
+  const courses = await getAllCourses({ topic, sortBy, search });
   res.json(courses);
 });
 
@@ -50,6 +58,99 @@ app.delete("/course/:id", async (req, res) => {
     return res.status(404).json({ message: "Kursus tidak ditemukan" });
   }
   res.json({ message: "Kursus berhasil dihapus", course });
+});
+
+// POST /register -> daftar user baru
+app.post("/register", async (req, res) => {
+  const { fullname, username, password, email } = req.body;
+
+  if (!fullname || !username || !password || !email) {
+    return res.status(400).json({ message: "Semua data wajib diisi" });
+  }
+
+  try {
+    const user = await registerUser({ fullname, username, password, email });
+    res.status(201).json({
+      message: "Register berhasil",
+      user: {
+        id: user.id,
+        fullname: user.fullName,
+        username: user.username,
+        email: user.email,
+      },
+    });
+  } catch (error) {
+    if (error.name === "SequelizeUniqueConstraintError") {
+      return res.status(409).json({ message: "Email sudah terdaftar" });
+    }
+    res.status(500).json({ message: "Terjadi kesalahan server" });
+  }
+});
+
+// POST /login -> masuk dan dapat token
+app.post("/login", async (req, res) => {
+  const { email, password } = req.body;
+
+  if (!email || !password) {
+    return res.status(400).json({ message: "Email dan password wajib diisi" });
+  }
+
+  try {
+    const token = await loginUser({ email, password });
+
+    if (!token) {
+      return res.status(401).json({ message: "Email atau password salah" });
+    }
+
+    res.json({ message: "Login berhasil", token });
+  } catch (error) {
+    res.status(500).json({ message: "Terjadi kesalahan server" });
+  }
+});
+
+// GET /verify-email?token=... -> verifikasi email dari link di email
+app.get("/verify-email", async (req, res) => {
+  const { token } = req.query;
+
+  if (!token) {
+    return res.status(400).json({ message: "Invalid Verification Token" });
+  }
+
+  try {
+    const user = await verifyEmail(token);
+
+    if (!user) {
+      return res.status(400).json({ message: "Invalid Verification Token" });
+    }
+
+    res.json({ message: "Email Verified Successfully" });
+  } catch (error) {
+    res.status(500).json({ message: "Terjadi kesalahan server" });
+  }
+});
+
+// POST /upload -> upload gambar (form-data, key: file)
+app.post("/upload", (req, res) => {
+  upload.single("file")(req, res, (error) => {
+    // error dari multer (tipe file salah, ukuran terlalu besar, dll)
+    if (error) {
+      return res.status(400).json({ message: error.message });
+    }
+
+    // tidak ada file yang dikirim
+    if (!req.file) {
+      return res.status(400).json({ message: "File wajib diupload" });
+    }
+
+    res.json({
+      message: "Upload berhasil",
+      file: {
+        filename: req.file.filename,
+        path: req.file.path,
+        size: req.file.size,
+      },
+    });
+  });
 });
 
 app.listen(PORT, () => {
