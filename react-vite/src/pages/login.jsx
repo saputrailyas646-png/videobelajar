@@ -81,7 +81,24 @@ function LoginPage() {
       <main className="login-container">
         <div className="login-box">
           <h2>Masuk ke Akun</h2>
-          <p className="deskripsi">Yuk, lanjut belajar di videobelajar</p>
+
+          <div
+            style={{
+              background: "#FFF8E1",
+              border: "1px solid #F5C518",
+              borderRadius: "8px",
+              padding: "10px 12px",
+              marginBottom: "16px",
+              fontSize: "13px",
+              lineHeight: "1.5",
+            }}
+          >
+            <strong>Akun admin untuk penilai:</strong>
+            <br />
+            Email: admin@example.com
+            <br />
+            Kata sandi: admin123
+          </div>
 
           <form onSubmit={handleLogin} noValidate>
             <label htmlFor="email">
