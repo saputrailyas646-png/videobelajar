@@ -16,8 +16,11 @@ const {
 const upload = require("./services/uploadService");
 const { verifyToken, isAdmin } = require("./middleware/authMiddleware");
 const rateLimit = require("express-rate-limit");
+const cors = require("cors");
 const app = express();
 const PORT = 3000;
+// izinkan front end (React di localhost:5173) mengakses server ini
+app.use(cors({ origin: "http://localhost:5173" }));
 
 // supaya server bisa membaca data JSON yang dikirim
 app.use(express.json());

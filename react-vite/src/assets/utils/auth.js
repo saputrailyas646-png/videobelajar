@@ -1,4 +1,6 @@
+import backendClient from "../../services/api/backendClient";
 const USERS_KEY = "videobelajar_users";
+const TOKEN_KEY = "videobelajar_token";
 const SESSION_KEY = "videobelajar_session";
 const SESSION_DURATION = 60 * 60 * 1000; // 60 menit
 
@@ -33,50 +35,64 @@ export async function seedAdmin() {
   users.push({ name: "Admin", email: ADMIN_EMAIL, phone: "", passwordHash });
   localStorage.setItem(USERS_KEY, JSON.stringify(users));
 }
-
 export function isAdmin() {
   const user = getCurrentUser();
-  return !!user && user.email === ADMIN_EMAIL;
+  return !!user && user.role === "admin";
 }
 
-export async function registerUser({ name, email, phone, password }) {
-  const users = getUsers();
-  const emailLower = email.trim().toLowerCase();
+export async function registerUser({ name, email, password }) {
+  const emailClean = email.trim().toLowerCase();
 
-  if (users.some((u) => u.email === emailLower)) {
-    return { ok: false, error: "Email sudah terdaftar." };
+  try {
+    await backendClient.post("/register", {
+      fullname: name.trim(),
+      username: emailClean.split("@")[0],
+      email: emailClean,
+      password,
+    });
+    return { ok: true };
+  } catch (error) {
+    // pesan error dari server kita (misalnya "Email sudah terdaftar")
+    const message =
+      error.response?.data?.message || "Tidak bisa terhubung ke server.";
+    return { ok: false, error: message };
   }
+}
 
-  users.push({
-    name: name.trim(),
-    email: emailLower,
-    phone,
-    passwordHash: await hashPassword(password),
-  });
-  localStorage.setItem(USERS_KEY, JSON.stringify(users));
-
-  return { ok: true };
+// token dari server berisi data (id, email, role, waktu habis) di bagian tengahnya
+function decodeToken(token) {
+  const payload = token.split(".")[1];
+  const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+  return JSON.parse(atob(base64));
 }
 
 export async function loginUser(email, password) {
-  await seedAdmin(); // pastikan akun admin sudah ada
+  const emailClean = email.trim().toLowerCase();
 
-  const emailLower = email.trim().toLowerCase();
-  const user = getUsers().find((u) => u.email === emailLower);
-  const hash = await hashPassword(password);
+  try {
+    const { data } = await backendClient.post("/login", {
+      email: emailClean,
+      password,
+    });
 
-  if (!user || user.passwordHash !== hash) {
-    return { ok: false, error: "Email atau kata sandi salah." };
+    const payload = decodeToken(data.token);
+    localStorage.setItem(TOKEN_KEY, data.token);
+
+    const session = {
+      name: emailClean.split("@")[0],
+      email: payload.email,
+      role: payload.role,
+      expiresAt: payload.exp * 1000,
+    };
+    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+
+    return { ok: true, user: session };
+  } catch (error) {
+    // pesan dari server: salah password (401), belum verifikasi (403), terlalu sering (429)
+    const message =
+      error.response?.data?.message || "Tidak bisa terhubung ke server.";
+    return { ok: false, error: message };
   }
-
-  const session = {
-    name: user.name,
-    email: user.email,
-    expiresAt: Date.now() + SESSION_DURATION,
-  };
-  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-
-  return { ok: true, user: session };
 }
 
 export function getCurrentUser() {
@@ -98,9 +114,9 @@ export function getSessionRemainingMs() {
   const session = getCurrentUser();
   return session ? session.expiresAt - Date.now() : 0;
 }
-
 export function logout() {
   localStorage.removeItem(SESSION_KEY);
+  localStorage.removeItem(TOKEN_KEY);
 }
 
 // Data profil lengkap user yang sedang login (gabungan session + data register)
