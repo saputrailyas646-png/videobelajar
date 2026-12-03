@@ -45,6 +45,16 @@ const User = sequelize.define(
       type: DataTypes.STRING(36),
       allowNull: true,
     },
+    resetToken: {
+      type: DataTypes.STRING(36),
+      allowNull: true,
+      field: "reset_token",
+    },
+    resetTokenExpires: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: "reset_token_expires",
+    },
   },
   {
     tableName: "users",

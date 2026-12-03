@@ -26,5 +26,23 @@ async function sendVerificationEmail(toEmail, token) {
   });
 }
 
-module.exports = { sendVerificationEmail };
+async function sendResetEmail(toEmail, token) {
+  // nanti link ini mengarah ke halaman reset di front end (React)
+  const link = `http://localhost:5173/reset-password?token=${token}`;
 
+  await transporter.sendMail({
+    from: process.env.EMAIL_USER,
+    to: toEmail,
+    subject: "Reset Password Edu Course",
+    html: `
+      <h3>Halo!</h3>
+      <p>Kami menerima permintaan reset password untuk akun kamu.</p>
+      <p>Klik link di bawah ini untuk membuat password baru (berlaku 1 jam):</p>
+      <a href="${link}">${link}</a>
+      <p>Kode reset kamu: <b>${token}</b></p>
+      <p>Kalau kamu tidak meminta reset password, abaikan email ini.</p>
+    `,
+  });
+}
+
+module.exports = { sendVerificationEmail, sendResetEmail };

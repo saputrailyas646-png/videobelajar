@@ -1,8 +1,9 @@
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const { v4: uuidv4 } = require("uuid");
+const { Op } = require("sequelize");
 const User = require("../models/User");
-const { sendVerificationEmail } = require("./emailService");
+const { sendVerificationEmail, sendResetEmail } = require("./emailService");
 
 async function registerUser({ fullname, username, password, email }) {
   const passwordHash = await bcrypt.hash(password, 10);
@@ -66,4 +67,52 @@ async function verifyEmail(token) {
   return user;
 }
 
-module.exports = { registerUser, loginUser, verifyEmail };
+async function requestPasswordReset(email) {
+  const user = await User.findOne({ where: { email: email } });
+
+  // kalau email tidak terdaftar, diam saja (jangan beri tahu penyerang)
+  if (!user) {
+    return;
+  }
+
+  // kode acak + batas waktu 1 jam dari sekarang
+  user.resetToken = uuidv4();
+  user.resetTokenExpires = new Date(Date.now() + 60 * 60 * 1000);
+  await user.save();
+
+  try {
+    await sendResetEmail(user.email, user.resetToken);
+  } catch (error) {
+    console.log("Gagal kirim email reset:", error.message);
+  }
+}
+
+async function resetPassword(token, newPassword) {
+  // cari user dengan kode ini yang BELUM kedaluwarsa
+  const user = await User.findOne({
+    where: {
+      resetToken: token,
+      resetTokenExpires: { [Op.gt]: new Date() },
+    },
+  });
+
+  if (!user) {
+    return null;
+  }
+
+  // simpan password baru dalam bentuk terenkripsi, lalu hapus kodenya
+  user.passwordHash = await bcrypt.hash(newPassword, 10);
+  user.resetToken = null;
+  user.resetTokenExpires = null;
+  await user.save();
+
+  return user;
+}
+
+module.exports = {
+  registerUser,
+  loginUser,
+  verifyEmail,
+  requestPasswordReset,
+  resetPassword,
+};

@@ -10,6 +10,8 @@ const {
   registerUser,
   loginUser,
   verifyEmail,
+  requestPasswordReset,
+  resetPassword,
 } = require("./services/userService");
 const upload = require("./services/uploadService");
 const { verifyToken, isAdmin } = require("./middleware/authMiddleware");
@@ -98,8 +100,7 @@ const loginLimiter = rateLimit({
   },
 });
 
-app.post("/login", loginLimiter, async (req, res) => {
-  const { email, password } = req.body;
+app.post("/login", loginLimiter, async (req, res) => {  const { email, password } = req.body;
 
   if (!email || !password) {
     return res.status(400).json({ message: "Email dan password wajib diisi" });
@@ -112,13 +113,55 @@ app.post("/login", loginLimiter, async (req, res) => {
       return res.status(401).json({ message: "Email atau password salah" });
     }
 
-    if (token === "NOT_VERIFIED") {
-      return res.status(403).json({
-        message: "Email belum diverifikasi. Cek email kamu dulu.",
-      });
-    }
+        if (token === "NOT_VERIFIED") {
+          return res
+            .status(403)
+            .json({
+              message: "Email belum diverifikasi. Cek email kamu dulu.",
+            });
+        }
 
     res.json({ message: "Login berhasil", token });
+  } catch (error) {
+    res.status(500).json({ message: "Terjadi kesalahan server" });
+  }
+});
+
+// POST /forgot-password -> minta link reset password lewat email
+app.post("/forgot-password", async (req, res) => {
+  const { email } = req.body;
+
+  if (!email) {
+    return res.status(400).json({ message: "Email wajib diisi" });
+  }
+
+  try {
+    await requestPasswordReset(email);
+    // jawaban SAMA, baik email terdaftar maupun tidak
+    res.json({
+      message: "Jika email terdaftar, link reset password sudah dikirim.",
+    });
+  } catch (error) {
+    res.status(500).json({ message: "Terjadi kesalahan server" });
+  }
+});
+
+// POST /reset-password -> simpan password baru memakai kode reset
+app.post("/reset-password", async (req, res) => {
+  const { token, newPassword } = req.body;
+
+  if (!token || !newPassword) {
+    return res.status(400).json({ message: "Token dan password baru wajib diisi" });
+  }
+
+  try {
+    const user = await resetPassword(token, newPassword);
+
+    if (!user) {
+      return res.status(400).json({ message: "Token reset tidak valid atau sudah kedaluwarsa" });
+    }
+
+    res.json({ message: "Password berhasil diubah" });
   } catch (error) {
     res.status(500).json({ message: "Terjadi kesalahan server" });
   }
