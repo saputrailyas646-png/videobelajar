@@ -32,9 +32,9 @@ const User = sequelize.define(
       type: DataTypes.STRING(500),
     },
     role: {
-      type: DataTypes.STRING(20),
+      type: DataTypes.STRING(10),
       allowNull: false,
-      defaultValue: "student",
+      defaultValue: "user",
     },
     isActive: {
       type: DataTypes.BOOLEAN,

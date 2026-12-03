@@ -18,5 +18,12 @@ function verifyToken(req, res, next) {
   }
 }
 
-module.exports = { verifyToken };
+function isAdmin(req, res, next) {
+  // req.user diisi oleh verifyToken, jadi isAdmin harus dipasang SETELAH verifyToken
+  if (req.user.role !== "admin") {
+    return res.status(403).json({ message: "Akses ditolak, hanya admin" });
+  }
+  next();
+}
 
+module.exports = { verifyToken, isAdmin };

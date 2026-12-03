@@ -12,8 +12,8 @@ const {
   verifyEmail,
 } = require("./services/userService");
 const upload = require("./services/uploadService");
-const { verifyToken } = require("./middleware/authMiddleware");
-
+const { verifyToken, isAdmin } = require("./middleware/authMiddleware");
+const rateLimit = require("express-rate-limit");
 const app = express();
 const PORT = 3000;
 
@@ -37,13 +37,13 @@ app.get("/course/:id", async (req, res) => {
 });
 
 // POST /course -> tambah kursus baru
-app.post("/course", async (req, res) => {
+app.post("/course", verifyToken, isAdmin, async (req, res) => {
   const course = await createCourse(req.body);
   res.status(201).json(course);
 });
 
 // PATCH /course/:id -> ubah kursus
-app.patch("/course/:id", async (req, res) => {
+app.patch("/course/:id", verifyToken, isAdmin, async (req, res) => {
   const course = await updateCourse(req.params.id, req.body);
   if (!course) {
     return res.status(404).json({ message: "Kursus tidak ditemukan" });
@@ -52,7 +52,7 @@ app.patch("/course/:id", async (req, res) => {
 });
 
 // DELETE /course/:id -> hapus kursus
-app.delete("/course/:id", async (req, res) => {
+app.delete("/course/:id", verifyToken, isAdmin, async (req, res) => {
   const course = await deleteCourse(req.params.id);
   if (!course) {
     return res.status(404).json({ message: "Kursus tidak ditemukan" });
@@ -88,7 +88,17 @@ app.post("/register", async (req, res) => {
 });
 
 // POST /login -> masuk dan dapat token
-app.post("/login", async (req, res) => {
+// batasi percobaan login: maksimal 5 kali gagal per 15 menit per IP
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  skipSuccessfulRequests: true,
+  message: {
+    message: "Terlalu banyak percobaan login. Coba lagi dalam 15 menit.",
+  },
+});
+
+app.post("/login", loginLimiter, async (req, res) => {
   const { email, password } = req.body;
 
   if (!email || !password) {
@@ -100,6 +110,12 @@ app.post("/login", async (req, res) => {
 
     if (!token) {
       return res.status(401).json({ message: "Email atau password salah" });
+    }
+
+    if (token === "NOT_VERIFIED") {
+      return res.status(403).json({
+        message: "Email belum diverifikasi. Cek email kamu dulu.",
+      });
     }
 
     res.json({ message: "Login berhasil", token });
