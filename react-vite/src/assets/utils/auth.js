@@ -2,15 +2,6 @@ import backendClient from "../../services/api/backendClient";
 const USERS_KEY = "videobelajar_users";
 const TOKEN_KEY = "videobelajar_token";
 const SESSION_KEY = "videobelajar_session";
-const SESSION_DURATION = 60 * 60 * 1000; // 60 menit
-
-async function hashPassword(password) {
-  const data = new TextEncoder().encode(password);
-  const buffer = await crypto.subtle.digest("SHA-256", data);
-  return Array.from(new Uint8Array(buffer))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
 
 function getUsers() {
   try {
@@ -20,21 +11,6 @@ function getUsers() {
   }
 }
 
-// Akun admin tetap untuk latihan (tanpa backend)
-export const ADMIN_EMAIL = "admin@videobelajar.com";
-const ADMIN_PASSWORD = "admin123";
-
-// Buat akun admin otomatis kalau belum ada
-export async function seedAdmin() {
-  if (getUsers().some((u) => u.email === ADMIN_EMAIL)) return;
-
-  const passwordHash = await hashPassword(ADMIN_PASSWORD);
-  const users = getUsers(); // baca ulang setelah await
-  if (users.some((u) => u.email === ADMIN_EMAIL)) return;
-
-  users.push({ name: "Admin", email: ADMIN_EMAIL, phone: "", passwordHash });
-  localStorage.setItem(USERS_KEY, JSON.stringify(users));
-}
 export function isAdmin() {
   const user = getCurrentUser();
   return !!user && user.role === "admin";
@@ -79,7 +55,7 @@ export async function loginUser(email, password) {
     localStorage.setItem(TOKEN_KEY, data.token);
 
     const session = {
-      name: emailClean.split("@")[0],
+      name: payload.fullName || emailClean.split("@")[0],
       email: payload.email,
       role: payload.role,
       expiresAt: payload.exp * 1000,

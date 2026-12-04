@@ -43,9 +43,9 @@ async function loginUser({ email, password }) {
   if (user.token !== null) {
     return "NOT_VERIFIED";
   }
-
+  
   const token = jwt.sign(
-    { id: user.id, email: user.email, role: user.role },
+    { id: user.id, email: user.email, role: user.role, fullName: user.fullName },
     process.env.JWT_SECRET,
     { expiresIn: "1h" },
   );
