@@ -98,6 +98,8 @@ function LoginPage() {
             Email: admin@example.com
             <br />
             Kata sandi: admin123
+            <br />
+            Selain itu = user
           </div>
 
           <form onSubmit={handleLogin} noValidate>
@@ -152,7 +154,14 @@ function LoginPage() {
               {errorPassword || "-"}
             </span>
 
-            <a href="#" className="lupa">
+            <a
+              href="/forgot-password"
+              className="lupa"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate("/forgot-password");
+              }}
+            >
               Lupa Password?
             </a>
 

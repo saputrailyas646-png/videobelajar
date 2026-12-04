@@ -9,6 +9,8 @@ import { fetchCourses } from "./store/redux/coursesSlice";
 
 import LoginPage from "./pages/login";
 import RegisterPage from "./pages/register";
+import ForgotPasswordPage from "./pages/forgotPassword";
+import ResetPasswordPage from "./pages/resetPassword";
 import HomePage from "./assets/Homepage/home";
 import CategoriPage from "./assets/Homepage/kategori";
 import InformationProduct from "./assets/Homepage/infoproduct";
@@ -40,6 +42,8 @@ store.dispatch(fetchCourses()).then(() => {
           <Route path="/" element={<HomePage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/category" element={<CategoriPage />} />
           <Route path="/information/:id" element={<InformationProduct />} />
           <Route path="/metode/:id" element={<MetodePage />} />
