@@ -1,5 +1,5 @@
 const { Op } = require("sequelize");
-const { Course, Category } = require("../models");
+const { Course, Category, Tutor } = require("../models");
 
 // SELECT semua kursus (bisa filter, sort, dan search)
 async function getAllCourses({ topic, sortBy, search } = {}) {
@@ -19,6 +19,9 @@ async function getAllCourses({ topic, sortBy, search } = {}) {
       model: Category,
       attributes: ["id", "name"],
       where: topic ? { name: topic } : undefined,
+    },
+    {
+      model: Tutor,
     },
   ];
 

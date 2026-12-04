@@ -25,8 +25,8 @@ app.use(cors({ origin: "http://localhost:5173" }));
 // supaya server bisa membaca data JSON yang dikirim
 app.use(express.json());
 
-// GET /course -> lihat semua kursus (butuh token, bisa topic, sortBy, search)
-app.get("/course", verifyToken, async (req, res) => {
+// GET /course -> lihat semua kursus (terbuka untuk umum, bisa topic, sortBy, search)
+app.get("/course", async (req, res) => {
   const { topic, sortBy, search } = req.query;
   const courses = await getAllCourses({ topic, sortBy, search });
   res.json(courses);
