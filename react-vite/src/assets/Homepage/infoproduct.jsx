@@ -1,3 +1,4 @@
+import ReviewSection from "./ReviewSection";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { getCurrentUser } from "../utils/auth";
@@ -64,29 +65,6 @@ function InformationProduct() {
       </div>
 
       <p className="tutor-description">{course.tutorDescription}</p>
-    </div>
-  );
-
-  // KOMPONEN REVIEW
-  const ReviewCard = () => (
-    <div className="card-tutor">
-      <div className="tutor-profile">
-        <img src={course.avatar} alt={course.author} />
-
-        <div>
-          <h4>{course.author}</h4>
-          <p>{course.role}</p>
-        </div>
-      </div>
-
-      <p className="tutor-description">
-        Materi pembelajaran sangat menarik dan mudah dipahami. Course ini
-        membantu meningkatkan keterampilan saya.
-      </p>
-
-      <div className="video-card-rating">
-        <span className="stars">★★★★★</span>
-      </div>
     </div>
   );
 
@@ -176,10 +154,7 @@ function InformationProduct() {
             <div className="box-deskripsion">
               <span>Rating dan Review</span>
 
-              <div className="mini-card">
-                <ReviewCard />
-                <ReviewCard />
-              </div>
+              <ReviewSection courseId={course.id} />
             </div>
           </div>
 

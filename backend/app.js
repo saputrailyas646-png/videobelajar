@@ -6,6 +6,7 @@ const {
   updateCourse,
   deleteCourse,
 } = require("./services/courseService");
+const { addReview, getReviewSummary } = require("./services/reviewService");
 const {
   registerUser,
   loginUser,
@@ -63,6 +64,40 @@ app.delete("/course/:id", verifyToken, isAdmin, async (req, res) => {
     return res.status(404).json({ message: "Kursus tidak ditemukan" });
   }
   res.json({ message: "Kursus berhasil dihapus", course });
+});
+
+// POST /course/:id/review -> user yang login memberi bintang 1-5 (dan komentar)
+app.post("/course/:id/review", verifyToken, async (req, res) => {
+  const { rating, comment } = req.body;
+  const result = await addReview({
+    userId: req.user.id,
+    courseId: Number(req.params.id),
+    rating,
+    comment,
+  });
+
+  if (result === "INVALID_RATING") {
+    return res
+      .status(400)
+      .json({ message: "Rating harus angka bulat 1 sampai 5" });
+  }
+  if (result === "COURSE_NOT_FOUND") {
+    return res.status(404).json({ message: "Kursus tidak ditemukan" });
+  }
+  if (result === "ALREADY_REVIEWED") {
+    return res
+      .status(409)
+      .json({ message: "Kamu sudah memberi review untuk kursus ini" });
+  }
+  res
+    .status(201)
+    .json({ message: "Review berhasil dikirim", rating: result.courseRating });
+});
+
+// GET /course/:id/reviews -> ringkasan rating dan persentase tiap bintang (terbuka untuk umum)
+app.get("/course/:id/reviews", async (req, res) => {
+  const summary = await getReviewSummary(Number(req.params.id));
+  res.json(summary);
 });
 
 // POST /register -> daftar user baru
