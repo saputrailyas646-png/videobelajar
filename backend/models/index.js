@@ -11,6 +11,7 @@ const Enrollment = require("./Enrollment");
 const Order = require("./Order");
 const Payment = require("./Payment");
 const Review = require("./Review");
+const CourseHistory = require("./CourseHistory");
 
 // Fungsi kecil untuk membuat relasi dua arah sekaligus.
 // parent = tabel induk (satu), child = tabel anak (banyak),
@@ -53,4 +54,5 @@ module.exports = {
   Order,
   Payment,
   Review,
+  CourseHistory,
 };

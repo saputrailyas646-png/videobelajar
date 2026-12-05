@@ -8,6 +8,12 @@ const {
 } = require("./services/courseService");
 const { addReview, getReviewSummary } = require("./services/reviewService");
 const {
+  snapshot,
+  recordHistory,
+  getHistories,
+  undoHistory,
+} = require("./services/historyService");
+const {
   registerUser,
   loginUser,
   verifyEmail,
@@ -45,15 +51,29 @@ app.get("/course/:id", async (req, res) => {
 // POST /course -> tambah kursus baru
 app.post("/course", verifyToken, isAdmin, async (req, res) => {
   const course = await createCourse(req.body);
+  await recordHistory({
+    courseId: course.id,
+    userId: req.user.id,
+    action: "create",
+    after: snapshot(course),
+  });
   res.status(201).json(course);
 });
 
 // PATCH /course/:id -> ubah kursus
 app.patch("/course/:id", verifyToken, isAdmin, async (req, res) => {
+  const before = snapshot(await getCourseById(req.params.id));
   const course = await updateCourse(req.params.id, req.body);
   if (!course) {
     return res.status(404).json({ message: "Kursus tidak ditemukan" });
   }
+  await recordHistory({
+    courseId: course.id,
+    userId: req.user.id,
+    action: "update",
+    before,
+    after: snapshot(course),
+  });
   res.json(course);
 });
 
@@ -63,7 +83,42 @@ app.delete("/course/:id", verifyToken, isAdmin, async (req, res) => {
   if (!course) {
     return res.status(404).json({ message: "Kursus tidak ditemukan" });
   }
+  await recordHistory({
+    courseId: course.id,
+    userId: req.user.id,
+    action: "delete",
+    before: snapshot(course),
+  });
   res.json({ message: "Kursus berhasil dihapus", course });
+});
+
+// GET /history -> daftar riwayat perubahan kursus (hanya admin)
+app.get("/history", verifyToken, isAdmin, async (req, res) => {
+  const histories = await getHistories();
+  res.json(histories);
+});
+
+// POST /history/:id/undo -> batalkan satu perubahan (hanya admin)
+app.post("/history/:id/undo", verifyToken, isAdmin, async (req, res) => {
+  const result = await undoHistory(req.params.id);
+
+  if (result === "HISTORY_NOT_FOUND") {
+    return res.status(404).json({ message: "Riwayat tidak ditemukan" });
+  }
+  if (result === "ALREADY_UNDONE") {
+    return res.status(409).json({ message: "Perubahan ini sudah dibatalkan" });
+  }
+  if (result === "COURSE_NOT_FOUND") {
+    return res.status(404).json({ message: "Kursus sudah tidak ada" });
+  }
+  if (result === "COURSE_EXISTS") {
+    return res.status(409).json({ message: "Kursus dengan id ini sudah ada lagi" });
+  }
+  if (result === "CANNOT_UNDO") {
+    return res.status(409).json({ message: "Perubahan ini tidak bisa dibatalkan" });
+  }
+
+  res.json({ message: "Perubahan berhasil dibatalkan" });
 });
 
 // POST /course/:id/review -> user yang login memberi bintang 1-5 (dan komentar)
