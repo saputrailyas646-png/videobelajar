@@ -45,6 +45,24 @@ const toApi = (course) => {
   return body;
 };
 
+// Harga dari form ("Rp 300K" atau "Rp 300.000") -> angka (300000)
+const parsePrice = (text) => {
+  const s = String(text).toLowerCase().replace(/rp|\s/g, "");
+  if (s.endsWith("k")) return Math.round(parseFloat(s.replace(",", ".")) * 1000);
+  return Number(s.replace(/[.,]/g, "")) || 0;
+};
+
+// Data dari form -> yang dikirim ke back end sendiri
+// rating tidak dikirim: nilainya dari review user
+const toBackend = (course) => ({
+  title: course.title,
+  description: course.description,
+  price: parsePrice(course.price),
+  categoryName: course.category,
+  tutorName: course.author,
+  tutorRole: course.role,
+});
+
 // GET semua kursus (dari back end sendiri / MySQL)
 export const getCourses = async () => {
   const { data } = await backendClient.get("/course");
@@ -59,18 +77,21 @@ export const getCourseById = async (id) => {
 
 // ADD kursus baru
 export const addCourse = async (course) => {
-  const { data } = await axiosClient.post(ENDPOINT, toApi(course));
-  return fromApi(data);
+  const { data } = await backendClient.post("/course", toBackend(course));
+  return fromBackend(data);
 };
 
 // UPDATE kursus
 export const updateCourse = async (id, course) => {
-  const { data } = await axiosClient.put(`${ENDPOINT}/${id}`, toApi(course));
-  return fromApi(data);
+  const { data } = await backendClient.patch(
+    `/course/${id}`,
+    toBackend(course),
+  );
+  return fromBackend(data);
 };
 
 // DELETE kursus
 export const deleteCourse = async (id) => {
-  const { data } = await axiosClient.delete(`${ENDPOINT}/${id}`);
-  return fromApi(data);
+  await backendClient.delete(`/course/${id}`);
+  return id;
 };

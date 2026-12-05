@@ -31,14 +31,42 @@ async function getAllCourses({ topic, sortBy, search } = {}) {
 
 // SELECT satu kursus berdasarkan id
 async function getCourseById(id) {
-  const course = await Course.findByPk(id);
+  const course = await Course.findByPk(id, {
+    include: [
+      { model: Category, attributes: ["id", "name"] },
+      { model: Tutor },
+    ],
+  });
   return course;
 }
 
 // INSERT kursus baru
 async function createCourse(data) {
-  const course = await Course.create(data);
-  return course;
+  const { categoryName, tutorName, tutorRole, ...values } = data;
+
+  // rating tidak boleh diisi admin: kursus baru selalu mulai dari 5.0,
+  // lalu berubah mengikuti review user
+  values.rating = 5.0;
+
+  // cari kategori berdasarkan nama, kalau belum ada dibuat baru
+  if (categoryName) {
+    const [category] = await Category.findOrCreate({
+      where: { name: categoryName },
+    });
+    values.categoryId = category.id;
+  }
+
+  // cari tutor berdasarkan nama, kalau belum ada dibuat baru
+  if (tutorName) {
+    const [tutor] = await Tutor.findOrCreate({
+      where: { fullName: tutorName },
+      defaults: { jobTitle: tutorRole || "" },
+    });
+    values.tutorId = tutor.id;
+  }
+
+  const course = await Course.create(values);
+  return getCourseById(course.id);
 }
 
 // UPDATE kursus berdasarkan id
@@ -47,8 +75,29 @@ async function updateCourse(id, data) {
   if (!course) {
     return null;
   }
-  await course.update(data);
-  return course;
+
+  const { categoryName, tutorName, tutorRole, ...values } = data;
+
+  // rating tidak boleh diubah admin, nilainya dari review user
+  delete values.rating;
+
+  if (categoryName) {
+    const [category] = await Category.findOrCreate({
+      where: { name: categoryName },
+    });
+    values.categoryId = category.id;
+  }
+
+  if (tutorName) {
+    const [tutor] = await Tutor.findOrCreate({
+      where: { fullName: tutorName },
+      defaults: { jobTitle: tutorRole || "" },
+    });
+    values.tutorId = tutor.id;
+  }
+
+  await course.update(values);
+  return getCourseById(id);
 }
 
 // DELETE kursus berdasarkan id
