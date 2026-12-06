@@ -25,9 +25,13 @@ const { verifyToken, isAdmin } = require("./middleware/authMiddleware");
 const rateLimit = require("express-rate-limit");
 const cors = require("cors");
 const app = express();
-const PORT = 3000;
-// izinkan front end (React di localhost:5173) mengakses server ini
-app.use(cors({ origin: "http://localhost:5173" }));
+const PORT = process.env.PORT || 3000;
+// izinkan front end (laptop dan Vercel) mengakses server ini
+const allowedOrigins = [
+  "http://localhost:5173",
+  "https://videobelajar.vercel.app",
+];
+app.use(cors({ origin: allowedOrigins }));
 
 // supaya server bisa membaca data JSON yang dikirim
 app.use(express.json());

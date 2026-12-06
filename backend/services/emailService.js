@@ -11,7 +11,7 @@ const transporter = nodemailer.createTransport({
 
 async function sendVerificationEmail(toEmail, token) {
   // link yang akan diklik user, berisi token di ujungnya
-  const link = `http://localhost:3000/verify-email?token=${token}`;
+  const link = `${process.env.BACKEND_URL || "http://localhost:3000"}/verify-email?token=${token}`;
 
   await transporter.sendMail({
     from: process.env.EMAIL_USER,
@@ -28,8 +28,8 @@ async function sendVerificationEmail(toEmail, token) {
 
 async function sendResetEmail(toEmail, token) {
   // nanti link ini mengarah ke halaman reset di front end (React)
-  const link = `http://localhost:5173/reset-password?token=${token}`;
-
+  const link = `${process.env.FRONTEND_URL || "http://localhost:5173"}/reset-password?token=${token}`;
+  
   await transporter.sendMail({
     from: process.env.EMAIL_USER,
     to: toEmail,
