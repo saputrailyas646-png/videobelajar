@@ -36,6 +36,10 @@ const CourseHistory = sequelize.define(
       defaultValue: false,
       field: "is_undone",
     },
+    undoneAt: {
+      type: DataTypes.DATE,
+      field: "undone_at",
+    },
     createdAt: {
       type: DataTypes.DATE,
       field: "created_at",

@@ -12,6 +12,7 @@ import {
   editCourse,
   removeCourse,
 } from "../../store/redux/coursesSlice";
+import HistorySection from "./HistorySection";
 
 // image / avatar = foto upload dari PC (data URL).
 // imageKey / avatarKey = foto bawaan. Kalau upload dipakai, key dikosongkan.
@@ -390,6 +391,7 @@ function KelolaKursusPage() {
   const [materiTarget, setMateriTarget] = useState(null);
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState("");
+  const [showHistory, setShowHistory] = useState(false);
 
   // hanya admin yang boleh masuk
   useEffect(() => {
@@ -512,14 +514,18 @@ function KelolaKursusPage() {
           >
             {loading ? "Memuat..." : "Muat Ulang"}
           </button>
+          <button
+            className="kk-btn kk-btn-ghost"
+            onClick={() => setShowHistory(true)}
+          >
+            Riwayat
+          </button>
           <button className="kk-btn kk-btn-primary" onClick={openCreate}>
             + Tambah Kursus
           </button>
         </div>
       </header>
-
       {notice && <div className="kk-notice">{notice}</div>}
-
       {showForm && (
         <CourseForm
           key={editing ? editing.id : "new"}
@@ -530,14 +536,12 @@ function KelolaKursusPage() {
           onCancel={closeForm}
         />
       )}
-
       <input
         className="kk-search"
         placeholder="Cari judul, kategori, atau mentor..."
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
-
       <CourseTable
         courses={filtered}
         loading={loading}
@@ -545,7 +549,27 @@ function KelolaKursusPage() {
         onDelete={setDeleteTarget}
         onMateri={setMateriTarget}
       />
-
+      {showHistory && (
+        <div className="kk-overlay" onClick={() => setShowHistory(false)}>
+          <div
+            className="kk-modal kk-modal-wide"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <HistorySection
+              refreshKey={courses}
+              onUndone={() => dispatch(fetchCourses())}
+            />
+            <div className="kk-actions">
+              <button
+                className="kk-btn kk-btn-ghost"
+                onClick={() => setShowHistory(false)}
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {deleteTarget && (
         <DeleteModal
           course={deleteTarget}
