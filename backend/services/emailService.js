@@ -1,40 +1,49 @@
-const nodemailer = require("nodemailer");
+// Kirim email lewat API Brevo (HTTPS), bukan SMTP Gmail yang diblokir Railway
+async function sendEmail(toEmail, subject, html) {
+  // fetch = cara Node memanggil alamat web, seperti Postman tapi dari kode
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      "api-key": process.env.BREVO_API_KEY, // kunci dari Brevo (ada di Railway)
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      sender: { name: "Edu Course", email: process.env.EMAIL_USER },
+      to: [{ email: toEmail }],
+      subject,
+      htmlContent: html,
+    }),
+  });
 
-// "transporter" = petugas pengantar email, login pakai akun Gmail dari .env
-const transporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-});
+  // kalau Brevo menolak, lempar error supaya muncul di logs Railway
+  if (!res.ok) {
+    const detail = await res.text();
+    throw new Error(`Brevo ${res.status}: ${detail}`);
+  }
+}
 
 async function sendVerificationEmail(toEmail, token) {
-  // link yang akan diklik user, berisi token di ujungnya
   const link = `${process.env.BACKEND_URL || "http://localhost:3000"}/verify-email?token=${token}`;
 
-  await transporter.sendMail({
-    from: process.env.EMAIL_USER,
-    to: toEmail,
-    subject: "Verifikasi Email Edu Course",
-    html: `
+  await sendEmail(
+    toEmail,
+    "Verifikasi Email Edu Course",
+    `
       <h3>Halo!</h3>
       <p>Terima kasih sudah mendaftar di Edu Course.</p>
       <p>Klik link di bawah ini untuk memverifikasi email kamu:</p>
       <a href="${link}">${link}</a>
     `,
-  });
+  );
 }
 
 async function sendResetEmail(toEmail, token) {
-  // nanti link ini mengarah ke halaman reset di front end (React)
   const link = `${process.env.FRONTEND_URL || "http://localhost:5173"}/reset-password?token=${token}`;
-  
-  await transporter.sendMail({
-    from: process.env.EMAIL_USER,
-    to: toEmail,
-    subject: "Reset Password Edu Course",
-    html: `
+
+  await sendEmail(
+    toEmail,
+    "Reset Password Edu Course",
+    `
       <h3>Halo!</h3>
       <p>Kami menerima permintaan reset password untuk akun kamu.</p>
       <p>Klik link di bawah ini untuk membuat password baru (berlaku 1 jam):</p>
@@ -42,7 +51,7 @@ async function sendResetEmail(toEmail, token) {
       <p>Kode reset kamu: <b>${token}</b></p>
       <p>Kalau kamu tidak meminta reset password, abaikan email ini.</p>
     `,
-  });
+  );
 }
 
 module.exports = { sendVerificationEmail, sendResetEmail };
