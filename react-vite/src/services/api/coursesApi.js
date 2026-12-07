@@ -22,7 +22,13 @@ const fromBackend = (item) => ({
   tutorDescription: "",
   image: item.imageUrl ?? IMAGES.hero,
   avatar: item.Tutor?.photoUrl ?? IMAGES.iconpp,
-  curriculum: [],
+  curriculum: (item.Modules ?? []).map((mod) => ({
+    title: mod.title,
+    lessons: (mod.Materials ?? []).map((m) => ({
+      title: m.title,
+      duration: `${m.durationMinutes} Menit`,
+    })),
+  })),
 });
 
 // API -> bentuk yang dipakai aplikasi

@@ -1,5 +1,11 @@
 const { Op } = require("sequelize");
-const { Course, Category, Tutor } = require("../models");
+const { Course, Category, Tutor, Module, Material } = require("../models");
+
+// Ambil modul + materi milik kursus (dipakai di daftar dan detail kursus)
+const curriculumInclude = {
+  model: Module,
+  include: [{ model: Material }],
+};
 
 // SELECT semua kursus (bisa filter, sort, dan search)
 async function getAllCourses({ topic, sortBy, search } = {}) {
@@ -12,6 +18,9 @@ async function getAllCourses({ topic, sortBy, search } = {}) {
   // sort: hanya kolom yang diizinkan (ORDER BY ... ASC)
   const allowedSort = ["price", "rating", "title"];
   const order = allowedSort.includes(sortBy) ? [[sortBy, "ASC"]] : [];
+  order.push(["id", "ASC"]);
+  order.push([Module, "position", "ASC"]);
+  order.push([Module, Material, "position", "ASC"]);
 
   // filter topic: sambungkan ke kategori, lalu cocokkan namanya
   const include = [
@@ -23,18 +32,23 @@ async function getAllCourses({ topic, sortBy, search } = {}) {
     {
       model: Tutor,
     },
+    curriculumInclude,
   ];
 
   const courses = await Course.findAll({ where, include, order });
   return courses;
 }
-
 // SELECT satu kursus berdasarkan id
 async function getCourseById(id) {
   const course = await Course.findByPk(id, {
     include: [
       { model: Category, attributes: ["id", "name"] },
       { model: Tutor },
+      curriculumInclude,
+    ],
+    order: [
+      [Module, "position", "ASC"],
+      [Module, Material, "position", "ASC"],
     ],
   });
   return course;

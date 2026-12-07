@@ -24,6 +24,12 @@ const Material = sequelize.define(
     content: {
       type: DataTypes.TEXT,
     },
+    durationMinutes: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 0,
+      field: "duration_minutes",
+    },
     position: {
       type: DataTypes.INTEGER,
       allowNull: false,
