@@ -32,6 +32,7 @@ const fromBackend = (item) => ({
         .map((m) => ({
           title: m.title,
           duration: `${m.durationMinutes} Menit`,
+          videoUrl: m.content ?? "",
         })),
       quiz: quizMaterial
         ? (quizMaterial.Questions ?? []).map((q) => ({
@@ -113,4 +114,42 @@ export const updateCourse = async (id, course) => {
 export const deleteCourse = async (id) => {
   await backendClient.delete(`/course/${id}`);
   return id;
+};
+
+// SIMPAN kurikulum (modul, video, quiz) satu kursus ke back end
+// curriculum = hasil dari MateriEditor:
+//   [{ title, lessons: [{ title, duration, videoUrl }], quiz: [{ text, options, answer }] }]
+export const saveCurriculum = async (id, curriculum) => {
+  const modules = curriculum.map((mod) => {
+    // tiap lesson menjadi materi bertipe video
+    const materials = mod.lessons.map((l) => ({
+      title: l.title,
+      type: "video",
+      content: l.videoUrl || "",
+      durationMinutes: parseInt(l.duration, 10) || 0,
+    }));
+
+    // kalau modul punya soal, semuanya dibungkus jadi satu materi bertipe quiz
+    if (mod.quiz && mod.quiz.length > 0) {
+      materials.push({
+        title: `Quiz: ${mod.title}`,
+        type: "quiz",
+        questions: mod.quiz.map((q) => ({
+          text: q.text,
+          // answer = nomor pilihan yang benar (mulai dari 0)
+          options: q.options.map((text, i) => ({
+            text,
+            isCorrect: i === q.answer,
+          })),
+        })),
+      });
+    }
+
+    return { title: mod.title, materials };
+  });
+
+  const { data } = await backendClient.put(`/course/${id}/curriculum`, {
+    modules,
+  });
+  return fromBackend(data);
 };

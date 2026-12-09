@@ -1,3 +1,4 @@
+import { saveCurriculum } from "../../services/api/coursesApi";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "../styles/kelolakursus.css";
@@ -478,21 +479,16 @@ function KelolaKursusPage() {
     setDeleteTarget(null);
   };
 
-  // UPDATE materi
-  const handleSaveMateri = async (curriculum) => {
-    try {
-      await dispatch(
-        editCourse({
-          id: materiTarget.id,
-          changes: { ...materiTarget, curriculum },
-        }),
-      ).unwrap();
-      setMateriTarget(null);
-      flash("Materi kursus berhasil disimpan.");
-    } catch (err) {
-      flash(`Gagal menyimpan materi: ${err.message}`);
-    }
-  };
+   const handleSaveMateri = async (curriculum) => {
+     try {
+       await saveCurriculum(materiTarget.id, curriculum);
+       await dispatch(fetchCourses()).unwrap();
+       setMateriTarget(null);
+       flash("Materi kursus berhasil disimpan.");
+     } catch (err) {
+       flash(`Gagal menyimpan materi: ${err.message}`);
+     }
+   };
 
   if (!isAdmin()) return null;
 
