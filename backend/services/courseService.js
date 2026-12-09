@@ -1,10 +1,22 @@
 const { Op } = require("sequelize");
-const { Course, Category, Tutor, Module, Material } = require("../models");
-
+const {
+  Course,
+  Category,
+  Tutor,
+  Module,
+  Material,
+  Question,
+  AnswerOption,
+} = require("../models");
 // Ambil modul + materi milik kursus (dipakai di daftar dan detail kursus)
 const curriculumInclude = {
   model: Module,
-  include: [{ model: Material }],
+  include: [
+    {
+      model: Material,
+      include: [{ model: Question, include: [{ model: AnswerOption }] }],
+    },
+  ],
 };
 
 // SELECT semua kursus (bisa filter, sort, dan search)
@@ -21,7 +33,8 @@ async function getAllCourses({ topic, sortBy, search } = {}) {
   order.push(["id", "ASC"]);
   order.push([Module, "position", "ASC"]);
   order.push([Module, Material, "position", "ASC"]);
-
+  order.push([Module, Material, Question, "id", "ASC"]);
+  order.push([Module, Material, Question, AnswerOption, "id", "ASC"]);
   // filter topic: sambungkan ke kategori, lalu cocokkan namanya
   const include = [
     {
@@ -49,6 +62,8 @@ async function getCourseById(id) {
     order: [
       [Module, "position", "ASC"],
       [Module, Material, "position", "ASC"],
+      [Module, Material, Question, "id", "ASC"],
+      [Module, Material, Question, AnswerOption, "id", "ASC"],
     ],
   });
   return course;

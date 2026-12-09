@@ -22,13 +22,26 @@ const fromBackend = (item) => ({
   tutorDescription: "",
   image: item.imageUrl ?? IMAGES.hero,
   avatar: item.Tutor?.photoUrl ?? IMAGES.iconpp,
-  curriculum: (item.Modules ?? []).map((mod) => ({
-    title: mod.title,
-    lessons: (mod.Materials ?? []).map((m) => ({
-      title: m.title,
-      duration: `${m.durationMinutes} Menit`,
-    })),
-  })),
+  curriculum: (item.Modules ?? []).map((mod) => {
+    const materials = mod.Materials ?? [];
+    const quizMaterial = materials.find((m) => m.type === "quiz");
+    return {
+      title: mod.title,
+      lessons: materials
+        .filter((m) => m.type !== "quiz")
+        .map((m) => ({
+          title: m.title,
+          duration: `${m.durationMinutes} Menit`,
+        })),
+      quiz: quizMaterial
+        ? (quizMaterial.Questions ?? []).map((q) => ({
+            text: q.questionText,
+            options: (q.AnswerOptions ?? []).map((o) => o.optionText),
+            answer: (q.AnswerOptions ?? []).findIndex((o) => o.isCorrect),
+          }))
+        : undefined,
+    };
+  }),
 });
 
 // API -> bentuk yang dipakai aplikasi
