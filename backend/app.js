@@ -1,3 +1,4 @@
+const { replaceCurriculum } = require("./services/curriculumService");
 const express = require("express");
 const {
   getAllCourses,
@@ -96,7 +97,26 @@ app.delete("/course/:id", verifyToken, isAdmin, async (req, res) => {
   });
   res.json({ message: "Kursus berhasil dihapus", course });
 });
-
+// PUT /course/:id/curriculum -> ganti seluruh modul, materi, dan quiz satu kursus (hanya admin)
+app.put("/course/:id/curriculum", verifyToken, isAdmin, async (req, res) => {
+  const course = await getCourseById(req.params.id);
+  if (!course) {
+    return res.status(404).json({ message: "Kursus tidak ditemukan" });
+  }
+  if (!Array.isArray(req.body.modules)) {
+    return res.status(400).json({ message: "Data modul tidak valid" });
+  }
+  try {
+    await replaceCurriculum(course.id, req.body.modules);
+  } catch (err) {
+    return res
+      .status(err.status || 500)
+      .json({
+        message: err.status ? err.message : "Gagal menyimpan kurikulum",
+      });
+  }
+  res.json(await getCourseById(course.id));
+});
 // GET /history -> daftar riwayat perubahan kursus (hanya admin)
 app.get("/history", verifyToken, isAdmin, async (req, res) => {
   const histories = await getHistories();
@@ -117,10 +137,14 @@ app.post("/history/:id/undo", verifyToken, isAdmin, async (req, res) => {
     return res.status(404).json({ message: "Kursus sudah tidak ada" });
   }
   if (result === "COURSE_EXISTS") {
-    return res.status(409).json({ message: "Kursus dengan id ini sudah ada lagi" });
+    return res
+      .status(409)
+      .json({ message: "Kursus dengan id ini sudah ada lagi" });
   }
   if (result === "CANNOT_UNDO") {
-    return res.status(409).json({ message: "Perubahan ini tidak bisa dibatalkan" });
+    return res
+      .status(409)
+      .json({ message: "Perubahan ini tidak bisa dibatalkan" });
   }
 
   res.json({ message: "Perubahan berhasil dibatalkan" });
@@ -198,7 +222,8 @@ const loginLimiter = rateLimit({
   },
 });
 
-app.post("/login", loginLimiter, async (req, res) => {  const { email, password } = req.body;
+app.post("/login", loginLimiter, async (req, res) => {
+  const { email, password } = req.body;
 
   if (!email || !password) {
     return res.status(400).json({ message: "Email dan password wajib diisi" });
@@ -211,13 +236,11 @@ app.post("/login", loginLimiter, async (req, res) => {  const { email, password 
       return res.status(401).json({ message: "Email atau password salah" });
     }
 
-        if (token === "NOT_VERIFIED") {
-          return res
-            .status(403)
-            .json({
-              message: "Email belum diverifikasi. Cek email kamu dulu.",
-            });
-        }
+    if (token === "NOT_VERIFIED") {
+      return res.status(403).json({
+        message: "Email belum diverifikasi. Cek email kamu dulu.",
+      });
+    }
 
     res.json({ message: "Login berhasil", token });
   } catch (error) {
@@ -249,14 +272,18 @@ app.post("/reset-password", async (req, res) => {
   const { token, newPassword } = req.body;
 
   if (!token || !newPassword) {
-    return res.status(400).json({ message: "Token dan password baru wajib diisi" });
+    return res
+      .status(400)
+      .json({ message: "Token dan password baru wajib diisi" });
   }
 
   try {
     const user = await resetPassword(token, newPassword);
 
     if (!user) {
-      return res.status(400).json({ message: "Token reset tidak valid atau sudah kedaluwarsa" });
+      return res
+        .status(400)
+        .json({ message: "Token reset tidak valid atau sudah kedaluwarsa" });
     }
 
     res.json({ message: "Password berhasil diubah" });
