@@ -132,7 +132,6 @@ export default function MateriEditor({ course, onSave, onCancel }) {
                 <button
                   type="button"
                   className="kk-btn kk-btn-small kk-btn-danger"
-                  disabled={draft.length === 1}
                   onClick={() => setDraft((d) => d.filter((_, i) => i !== mi))}
                 >
                   Hapus Modul
