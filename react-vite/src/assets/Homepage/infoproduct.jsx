@@ -21,6 +21,17 @@ function InformationProduct() {
   );
   const loading = useSelector((state) => state.courses.loading);
 
+  // JUMLAH VIDEO & QUIZ: dihitung dari kurikulum kursus, bukan angka tetap.
+  // course?.curriculum ?? [] artinya: kalau data belum ada, pakai daftar kosong.
+  const modul = course?.curriculum ?? [];
+  const jumlahVideo = modul.reduce(
+    (total, m) => total + (m.lessons?.length ?? 0),
+    0,
+  );
+  const jumlahQuiz = modul.filter(
+    (m) => Array.isArray(m.quiz) && m.quiz.length > 0,
+  ).length;
+
   // TOMBOL BELI SEKARANG
   const handleBuy = () => {
     const user = getCurrentUser();
@@ -111,7 +122,6 @@ function InformationProduct() {
 
               <div className="mini-card">
                 <TutorCard />
-                <TutorCard />
               </div>
             </div>
 
@@ -195,8 +205,8 @@ function InformationProduct() {
                   <div className="includes-grid">
                     {[
                       { icon: "♧", text: "Ujian Akhir" },
-                      { icon: "▣", text: "49 Video" },
-                      { icon: "▤", text: "7 Dokumen" },
+                      { icon: "▣", text: `${jumlahVideo} Video` },
+                      { icon: "▤", text: `${jumlahQuiz} Quiz` },
                       { icon: "♙", text: "Sertifikat" },
                       { icon: "♧", text: "Pretest" },
                     ].map((item, index) => (
