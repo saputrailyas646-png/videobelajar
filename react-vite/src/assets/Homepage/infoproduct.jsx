@@ -95,13 +95,11 @@ function InformationProduct() {
         <section className="hero">
           <div className="hero-">
             <h1>{course.title}</h1>
-
             <p>
               Belajar bersama tutor profesional di Video Course. Kapanpun, di
               manapun.
             </p>
-
-            <p>{course.rating}</p>
+            <p>★ {course.rating} rating</p>{" "}
           </div>
         </section>
 
